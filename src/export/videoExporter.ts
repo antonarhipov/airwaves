@@ -355,6 +355,7 @@ export async function exportCompositionToMp4(options: VideoExportOptions): Promi
   }
 
   const prevViewport = renderer.getViewportState();
+  const savedDynamicState = renderer.captureDynamicState();
 
   try {
     renderer.resize(targetW, targetH, 1);
@@ -403,6 +404,7 @@ export async function exportCompositionToMp4(options: VideoExportOptions): Promi
     };
   } finally {
     sink.dispose();
+    renderer.restoreDynamicState(savedDynamicState);
     renderer.resize(prevViewport.width, prevViewport.height, prevViewport.pixelRatio);
     renderer.render(startTimeSec);
   }

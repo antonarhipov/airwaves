@@ -1,4 +1,5 @@
 import { DEFAULT_LANDSCAPE_PARAMS } from '../simulation/landscapeSim';
+import { DEFAULT_MURMURATION_PARAMS } from '../simulation/murmurationSim';
 import type { AspectRatioId, PaletteDefinition, PaletteId, SplashConfig, StudioPreset } from './config';
 
 export const PALETTES: Record<Exclude<PaletteId, 'custom'>, PaletteDefinition> = {
@@ -155,6 +156,7 @@ function cloneConfig(base: SplashConfig): SplashConfig {
       ...base.sim,
       attractors: base.sim.attractors.map((a) => ({ ...a })),
       landscape: base.sim.landscape ? { ...base.sim.landscape } : undefined,
+      murmuration: base.sim.murmuration ? { ...base.sim.murmuration } : undefined,
     },
     visual: {
       ...base.visual,
@@ -395,6 +397,89 @@ export const STUDIO_PRESETS: StudioPreset[] = [
       c.visual.focalPlane = 0.0;
       c.visual.guidingCurveOpacity = 0.62;
       c.visual.animationSpeed = 0.85;
+      c.typography.showText = false;
+      c.typography.showLogo = false;
+      return c;
+    })(),
+  },
+  {
+    id: 'murmuration-dusk',
+    name: 'Starling Dusk Murmuration',
+    description: 'Real-time 3D Boids flocking with sweeping turn waves, wingbeats, and falcon dives',
+    config: (() => {
+      const c = cloneConfig(DEFAULT_CONFIG);
+      c.sim.seed = 'STARLING-DUSK';
+      c.sim.particleCount = 5500;
+      c.sim.fieldMode = 'murmuration';
+      c.sim.composition = 'diagonal-flow';
+      c.sim.flowDirection = 'diagonal';
+      c.sim.flowAngle = -4;
+      c.sim.curvature = 1.05;
+      c.sim.turbulence = 0.28;
+      c.sim.dispersion = 0.45;
+      c.sim.trailLength = 0.44;
+      c.sim.guidingCurves = 6;
+      c.sim.safeZone = 'none';
+      c.sim.attractors = [];
+      c.sim.murmuration = { ...DEFAULT_MURMURATION_PARAMS };
+      c.visual.paletteId = 'landscape-champagne';
+      c.visual.paletteStops = [...PALETTES['landscape-champagne'].stops];
+      c.visual.backgroundColor = PALETTES['landscape-champagne'].background;
+      c.visual.particleSize = 0.92;
+      c.visual.particleBrightness = 1.18;
+      c.visual.transparency = 0.92;
+      c.visual.glowIntensity = 0.40;
+      c.visual.bloomThreshold = 0.56;
+      c.visual.dofStrength = 0.85;
+      c.visual.focalPlane = 0.0;
+      c.visual.trailFade = 0.52;
+      c.visual.guidingCurveOpacity = 0.22;
+      c.visual.animationSpeed = 1.0;
+      c.typography.showText = false;
+      c.typography.showLogo = false;
+      return c;
+    })(),
+  },
+  {
+    id: 'murmuration-vortex',
+    name: 'Nocturne Hawk Vortex',
+    description: 'Orbital twilight starling vortex with high-energy falcon scatter ripples',
+    config: (() => {
+      const c = cloneConfig(DEFAULT_CONFIG);
+      c.sim.seed = 'HAWK-VORTEX';
+      c.sim.particleCount = 6500;
+      c.sim.fieldMode = 'murmuration';
+      c.sim.composition = 'radial-flow';
+      c.sim.flowDirection = 'radial';
+      c.sim.flowAngle = 0;
+      c.sim.curvature = 1.15;
+      c.sim.turbulence = 0.34;
+      c.sim.dispersion = 0.52;
+      c.sim.trailLength = 0.56;
+      c.sim.guidingCurves = 5;
+      c.sim.safeZone = 'none';
+      c.sim.attractors = [];
+      c.sim.murmuration = {
+        ...DEFAULT_MURMURATION_PARAMS,
+        alignment: 1.45,
+        cohesion: 1.15,
+        predatorStrength: 1.35,
+        roostPull: 0.95,
+        flockSpeed: 1.25,
+      };
+      c.visual.paletteId = 'jetbrains-magenta-blue';
+      c.visual.paletteStops = [...PALETTES['jetbrains-magenta-blue'].stops];
+      c.visual.backgroundColor = PALETTES['jetbrains-magenta-blue'].background;
+      c.visual.particleSize = 0.90;
+      c.visual.particleBrightness = 1.22;
+      c.visual.transparency = 0.92;
+      c.visual.glowIntensity = 0.44;
+      c.visual.bloomThreshold = 0.54;
+      c.visual.dofStrength = 0.90;
+      c.visual.focalPlane = 0.0;
+      c.visual.trailFade = 0.58;
+      c.visual.guidingCurveOpacity = 0.24;
+      c.visual.animationSpeed = 1.1;
       c.typography.showText = false;
       c.typography.showLogo = false;
       return c;

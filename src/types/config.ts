@@ -4,10 +4,28 @@ export type FieldMode =
   | 'acoustic-caustic'
   | 'airflow-streamlines'
   | 'landscape-wave'
+  | 'murmuration'
   | 'harmonic-ribbon'
   | 'curl-noise'
   | 'vortex-stream'
   | 'interference';
+
+export interface MurmurationParams {
+  /** Flock cohesion pull toward neighbor center of mass (0..2) */
+  cohesion: number;
+  /** Topological heading alignment propagating turn waves (0..2) */
+  alignment: number;
+  /** Short-range collision avoidance separation weight (0..2) */
+  separation: number;
+  /** Sweeping sky roost pull keeping flock cohesive & swooping (0.1..2) */
+  roostPull: number;
+  /** Autonomous falcon dive strength creating scatter cavities (0..2) */
+  predatorStrength: number;
+  /** Normalized cruise speed & banking agility (0.4..2.2) */
+  flockSpeed: number;
+  /** Procedural wingbeat flap articulation in shaders (0..2) */
+  wingBeat: number;
+}
 
 export interface LandscapeParams {
   /** Fraction of particles clustered onto ridge contours (rho_ridge) */
@@ -96,6 +114,9 @@ export interface SimParams {
 
   // Optional 3D Closed-Form Landscape specification parameters
   landscape?: LandscapeParams;
+
+  // Optional 3D Starling Murmuration Boids parameters
+  murmuration?: MurmurationParams;
 }
 
 export type PaletteId =

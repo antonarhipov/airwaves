@@ -9,6 +9,7 @@ import {
   FIELD_GRID_Y_MAX,
   FIELD_GRID_Y_MIN,
 } from '../simulation/flowField';
+import type { MurmurationMetadata, MurmurationSnapshot } from '../simulation/murmurationSim';
 import type { SimulationData } from '../simulation/particleSim';
 import type { VisualParams } from '../types/config';
 import {
@@ -18,6 +19,11 @@ import {
   LANDSCAPE_PARTICLE_VERTEX_SHADER,
   LANDSCAPE_TRAIL_VERTEX_SHADER,
 } from './landscapeShaders';
+import {
+  MURMURATION_FRAGMENT_SHADER,
+  MURMURATION_TRAIL_VERTEX_SHADER,
+  MURMURATION_VERTEX_SHADER,
+} from './murmurationShaders';
 import {
   BG_FRAGMENT_SHADER,
   BG_VERTEX_SHADER,
@@ -57,6 +63,14 @@ export class SplashRenderer {
   private trailLines: THREE.LineSegments | null = null;
   private particleMesh: THREE.Mesh | null = null;
   private fieldTexture: THREE.DataTexture | null = null;
+
+  private murmuration: MurmurationMetadata | null = null;
+  private lastRenderTimeSec: number | null = null;
+  private birdOffsetAttr: THREE.InstancedBufferAttribute | null = null;
+  private birdVelAttr: THREE.InstancedBufferAttribute | null = null;
+  private birdAttrAttr: THREE.InstancedBufferAttribute | null = null;
+  private trailPosAttr: THREE.BufferAttribute | null = null;
+  private trailAttrAttr: THREE.BufferAttribute | null = null;
 
   private width = 1280;
   private height = 720;
@@ -168,6 +182,7 @@ export class SplashRenderer {
       uBrightness: { value: 1.0 },
       uTransparency: { value: 0.85 },
       uDensityNorm: { value: 0.85 },
+      uWingBeat: { value: 1.0 },
     };
 
     const renderTarget = new THREE.WebGLRenderTarget(1280, 720, {
@@ -185,6 +200,18 @@ export class SplashRenderer {
    * Upload newly computed SimulationData buffers to the GPU.
    */
   setSimulationData(sim: SimulationData): void {
+    this.murmuration = sim.murmuration ?? null;
+    this.lastRenderTimeSec = null;
+    this.birdOffsetAttr = null;
+    this.birdVelAttr = null;
+    this.birdAttrAttr = null;
+    this.trailPosAttr = null;
+    this.trailAttrAttr = null;
+
+    if (this.murmuration) {
+      this.particleUniforms.uWingBeat.value = this.murmuration.wingBeat;
+    }
+
     // 0. Upload 2D vector field grid as a half-float DataTexture for GPU streamline advection
     if (this.fieldTexture) {
       this.fieldTexture.dispose();
@@ -311,6 +338,22 @@ export class SplashRenderer {
           depthTest: false,
           depthWrite: false,
         });
+      } else if (this.murmuration) {
+        const posAttr = new THREE.BufferAttribute(sim.trailPositions, 2).setUsage(THREE.DynamicDrawUsage);
+        const attrAttr = new THREE.BufferAttribute(sim.trailAttributes, 2).setUsage(THREE.DynamicDrawUsage);
+        this.trailPosAttr = posAttr;
+        this.trailAttrAttr = attrAttr;
+        trailGeo.setAttribute('aPosition', posAttr);
+        trailGeo.setAttribute('aLineAttr', attrAttr);
+        trailMat = new THREE.ShaderMaterial({
+          vertexShader: MURMURATION_TRAIL_VERTEX_SHADER,
+          fragmentShader: LINE_FRAGMENT_SHADER,
+          uniforms: this.trailUniforms,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthTest: false,
+          depthWrite: false,
+        });
       } else {
         trailGeo.setAttribute('aPosition', new THREE.BufferAttribute(sim.trailPositions, 2));
         trailGeo.setAttribute('aLineAttr', new THREE.BufferAttribute(sim.trailAttributes, 2));
@@ -351,6 +394,26 @@ export class SplashRenderer {
         vertexShader: LANDSCAPE_PARTICLE_VERTEX_SHADER,
         fragmentShader: LANDSCAPE_PARTICLE_FRAGMENT_SHADER,
         glslVersion: THREE.GLSL3,
+        uniforms: this.particleUniforms,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+        depthWrite: false,
+      });
+    } else if (this.murmuration) {
+      const offsetAttr = new THREE.InstancedBufferAttribute(sim.positions, 3).setUsage(THREE.DynamicDrawUsage);
+      const velAttr = new THREE.InstancedBufferAttribute(sim.velocities, 2).setUsage(THREE.DynamicDrawUsage);
+      const attrAttr = new THREE.InstancedBufferAttribute(sim.attributes, 4).setUsage(THREE.DynamicDrawUsage);
+      this.birdOffsetAttr = offsetAttr;
+      this.birdVelAttr = velAttr;
+      this.birdAttrAttr = attrAttr;
+      instGeo.setAttribute('aOffset', offsetAttr);
+      instGeo.setAttribute('aVelocity', velAttr);
+      instGeo.setAttribute('aAttr', attrAttr);
+
+      particleMat = new THREE.ShaderMaterial({
+        vertexShader: MURMURATION_VERTEX_SHADER,
+        fragmentShader: MURMURATION_FRAGMENT_SHADER,
         uniforms: this.particleUniforms,
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -465,7 +528,41 @@ export class SplashRenderer {
     };
   }
 
+  /** Snapshot live Boids simulation state so batch video export does not mutate interactive playback. */
+  captureDynamicState(): { snap: MurmurationSnapshot; lastTime: number | null } | null {
+    if (!this.murmuration) return null;
+    return {
+      snap: this.murmuration.engine.snapshot(),
+      lastTime: this.lastRenderTimeSec,
+    };
+  }
+
+  /** Restore a previously captured Boids snapshot and flag dynamic GPU buffers dirty. */
+  restoreDynamicState(saved: { snap: MurmurationSnapshot; lastTime: number | null } | null): void {
+    if (!saved || !this.murmuration) return;
+    this.murmuration.engine.restore(saved.snap);
+    this.lastRenderTimeSec = saved.lastTime;
+    this.markDynamicBuffersDirty();
+  }
+
+  private markDynamicBuffersDirty(): void {
+    if (this.birdOffsetAttr) this.birdOffsetAttr.needsUpdate = true;
+    if (this.birdVelAttr) this.birdVelAttr.needsUpdate = true;
+    if (this.birdAttrAttr) this.birdAttrAttr.needsUpdate = true;
+    if (this.trailPosAttr) this.trailPosAttr.needsUpdate = true;
+    if (this.trailAttrAttr) this.trailAttrAttr.needsUpdate = true;
+  }
+
   render(timeSec: number): void {
+    if (this.murmuration) {
+      const deltaSec = this.lastRenderTimeSec === null ? 0 : timeSec - this.lastRenderTimeSec;
+      this.lastRenderTimeSec = timeSec;
+      if (deltaSec > 0) {
+        // Convert SplashViewport's 0.2x scaled clock back to physical seconds for Boids integration
+        this.murmuration.engine.advance(deltaSec * 5.0);
+        this.markDynamicBuffersDirty();
+      }
+    }
     this.curveUniforms.uTime.value = timeSec;
     this.trailUniforms.uTime.value = timeSec;
     this.particleUniforms.uTime.value = timeSec;

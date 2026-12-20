@@ -2,6 +2,7 @@ import { createPRNG } from '../math/prng';
 import type { SimParams } from '../types/config';
 import { FIELD_GRID_H, FIELD_GRID_W, FlowField } from './flowField';
 import { generateLandscapeSimulation, type LandscapeMetadata } from './landscapeSim';
+import { generateMurmurationSimulation, type MurmurationMetadata } from './murmurationSim';
 
 export interface SimulationData {
   particleCount: number;
@@ -29,6 +30,8 @@ export interface SimulationData {
   fieldGridHeight: number;
   /** Present when fieldMode === 'landscape-wave' for closed-form GPU GLSL3 evaluation */
   landscape?: LandscapeMetadata;
+  /** Present when fieldMode === 'murmuration' for live O(N) spatial-hash flocking */
+  murmuration?: MurmurationMetadata;
   computeTimeMs: number;
 }
 
@@ -39,6 +42,9 @@ export interface SimulationData {
 export function runSimulation(params: SimParams): SimulationData {
   if (params.fieldMode === 'landscape-wave') {
     return generateLandscapeSimulation(params);
+  }
+  if (params.fieldMode === 'murmuration') {
+    return generateMurmurationSimulation(params);
   }
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const rng = createPRNG(params.seed);

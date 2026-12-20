@@ -42,6 +42,8 @@ function cloneSplashConfig(cfg: SplashConfig): SplashConfig {
     sim: {
       ...cfg.sim,
       attractors: cfg.sim.attractors.map((a) => ({ ...a })),
+      landscape: cfg.sim.landscape ? { ...cfg.sim.landscape } : undefined,
+      murmuration: cfg.sim.murmuration ? { ...cfg.sim.murmuration } : undefined,
     },
     visual: {
       ...cfg.visual,
@@ -120,6 +122,7 @@ export function App() {
       'acoustic-caustic',
       'airflow-streamlines',
       'landscape-wave',
+      'murmuration',
       'harmonic-ribbon',
       'curl-noise',
       'vortex-stream',

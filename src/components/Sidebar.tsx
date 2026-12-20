@@ -9,11 +9,13 @@ import {
   Type,
 } from 'lucide-react';
 import { DEFAULT_LANDSCAPE_PARAMS } from '../simulation/landscapeSim';
+import { DEFAULT_MURMURATION_PARAMS } from '../simulation/murmurationSim';
 import type {
   AspectRatioId,
   AttractorNode,
   CanvasParams,
   LandscapeParams,
+  MurmurationParams,
   PaletteId,
   SimParams,
   SplashConfig,
@@ -344,6 +346,7 @@ export function Sidebar({
                   { value: 'acoustic-caustic', label: 'Acoustic Caustic Ribbon' },
                   { value: 'airflow-streamlines', label: 'Airflow RK2 Streamlines' },
                   { value: 'landscape-wave', label: '3D Landscape Wave (Closed-Form)' },
+                  { value: 'murmuration', label: 'Starling Murmuration (3D Boids)' },
                   { value: 'harmonic-ribbon', label: 'Harmonic Airwave Ribbon' },
                   { value: 'curl-noise', label: 'Incompressible Curl Field' },
                   { value: 'vortex-stream', label: 'Vortex Streamlines' },
@@ -484,6 +487,80 @@ export function Sidebar({
                     step={0.02}
                     formatValue={(v) => `${Math.round(v * 100)}%`}
                     onChange={(coreIncandescence) => updateLandscape({ coreIncandescence })}
+                  />
+                </section>
+              );
+            })()}
+
+            {sim.fieldMode === 'murmuration' && (() => {
+              const mp = { ...DEFAULT_MURMURATION_PARAMS, ...(sim.murmuration ?? {}) };
+              const updateMurmuration = (patch: Partial<MurmurationParams>) =>
+                onUpdateSim({ murmuration: { ...mp, ...patch } });
+              return (
+                <section className="section-card">
+                  <h2 className="section-heading">Murmuration Flock Behaviour</h2>
+                  <SliderRow
+                    label="Cohesion (Flock Pull)"
+                    value={mp.cohesion}
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    formatValue={(v) => v.toFixed(2)}
+                    onChange={(cohesion) => updateMurmuration({ cohesion })}
+                  />
+                  <SliderRow
+                    label="Alignment (Turn Waves)"
+                    value={mp.alignment}
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    formatValue={(v) => v.toFixed(2)}
+                    onChange={(alignment) => updateMurmuration({ alignment })}
+                  />
+                  <SliderRow
+                    label="Separation (Spacing)"
+                    value={mp.separation}
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    formatValue={(v) => v.toFixed(2)}
+                    onChange={(separation) => updateMurmuration({ separation })}
+                  />
+                  <SliderRow
+                    label="Roost Sweep"
+                    value={mp.roostPull}
+                    min={0.1}
+                    max={2}
+                    step={0.05}
+                    formatValue={(v) => v.toFixed(2)}
+                    onChange={(roostPull) => updateMurmuration({ roostPull })}
+                  />
+                  <SliderRow
+                    label="Predator Dive"
+                    value={mp.predatorStrength}
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    formatValue={(v) => v.toFixed(2)}
+                    onChange={(predatorStrength) => updateMurmuration({ predatorStrength })}
+                  />
+                  <SliderRow
+                    label="Flight Speed"
+                    value={mp.flockSpeed}
+                    min={0.4}
+                    max={2.2}
+                    step={0.05}
+                    formatValue={(v) => `${v.toFixed(2)}×`}
+                    onChange={(flockSpeed) => updateMurmuration({ flockSpeed })}
+                  />
+                  <SliderRow
+                    label="Wingbeat Articulation"
+                    value={mp.wingBeat}
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    formatValue={(v) => v.toFixed(2)}
+                    onChange={(wingBeat) => updateMurmuration({ wingBeat })}
                   />
                 </section>
               );
