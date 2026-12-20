@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Download,
   Film,
@@ -31,11 +31,16 @@ import type {
 } from './types/config';
 import {
   ASPECT_RATIOS,
-  DEFAULT_CONFIG,
   EXPORT_WIDTH_OPTIONS,
   PALETTES,
   STUDIO_PRESETS,
 } from './types/presets';
+import {
+  buildPresetShareUrl,
+  copyTextToClipboard,
+  resolvePresetFromLocation,
+  syncUrlPreset,
+} from './utils/presetUrl';
 
 function cloneSplashConfig(cfg: SplashConfig): SplashConfig {
   return {
@@ -55,25 +60,49 @@ function cloneSplashConfig(cfg: SplashConfig): SplashConfig {
 }
 
 export function App() {
-  const [config, setConfig] = useState<SplashConfig>(() => cloneSplashConfig(DEFAULT_CONFIG));
-  const [activePresetId, setActivePresetId] = useState<string | null>(STUDIO_PRESETS[0].id);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [initialUrlState] = useState(() =>
+    resolvePresetFromLocation(STUDIO_PRESETS, window.location.search, window.location.hash),
+  );
+  const [config, setConfig] = useState<SplashConfig>(() => {
+    const next = cloneSplashConfig(initialUrlState.preset.config);
+    if (initialUrlState.seedOverride) {
+      next.sim.seed = initialUrlState.seedOverride;
+    }
+    return next;
+  });
+  const [activePresetId, setActivePresetId] = useState<string | null>(() =>
+    initialUrlState.seedOverride ? null : initialUrlState.preset.id,
+  );
+  const [copiedPresetId, setCopiedPresetId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !initialUrlState.hideControls);
   const [showFieldNodes, setShowFieldNodes] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('');
+  const [statusMessage, setStatusMessage] = useState(() =>
+    initialUrlState.matchedFromUrl ? `Loaded preset from URL: ${initialUrlState.preset.name}` : '',
+  );
   const [videoDuration, setVideoDuration] = useState<VideoDurationOption>(10);
   const [videoProgress, setVideoProgress] = useState<VideoExportProgress | null>(null);
 
   const viewportRef = useRef<SplashViewportHandle | null>(null);
   const videoAbortRef = useRef<AbortController | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const seedInputId = useId();
   const exportResId = useId();
   const videoDurationId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   // Strictly decoupled: simulation ONLY recalculates when config.sim changes.
   const simData = useMemo(() => runSimulation(config.sim), [config.sim]);
 
   const updateSim = useCallback((patch: Partial<SimParams>) => {
     setActivePresetId(null);
+    syncUrlPreset(null);
     setConfig((prev) => ({
       ...prev,
       sim: { ...prev.sim, ...patch },
@@ -82,6 +111,7 @@ export function App() {
 
   const updateVisual = useCallback((patch: Partial<VisualParams>) => {
     setActivePresetId(null);
+    syncUrlPreset(null);
     setConfig((prev) => ({
       ...prev,
       visual: { ...prev.visual, ...patch },
@@ -106,8 +136,29 @@ export function App() {
     const found = STUDIO_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     setActivePresetId(presetId);
+    syncUrlPreset(presetId);
     setConfig(cloneSplashConfig(found.config));
     setStatusMessage(`Loaded preset: ${found.name}`);
+  }, []);
+
+  const handleCopyPresetLink = useCallback(async (presetId: string) => {
+    const found = STUDIO_PRESETS.find((p) => p.id === presetId);
+    if (!found) return;
+    const shareUrl = buildPresetShareUrl(window.location.href, presetId);
+    const copied = await copyTextToClipboard(shareUrl);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    setCopiedPresetId(presetId);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedPresetId(null);
+      copyTimerRef.current = null;
+    }, 1800);
+    setStatusMessage(
+      copied
+        ? `Copied direct link for ${found.name}`
+        : `Direct link for ${found.name}: ${shareUrl}`,
+    );
   }, []);
 
   const handleRandomize = useCallback(() => {
@@ -137,6 +188,7 @@ export function App() {
     const paletteDef = PALETTES[nextPalette];
 
     setActivePresetId(null);
+    syncUrlPreset(null);
     setConfig((prev) => ({
       ...prev,
       sim: {
@@ -433,9 +485,11 @@ export function App() {
           isOpen={sidebarOpen}
           config={config}
           activePresetId={activePresetId}
+          copiedPresetId={copiedPresetId}
           showFieldNodes={showFieldNodes}
           onToggleFieldNodes={setShowFieldNodes}
           onSelectPreset={handleSelectPreset}
+          onCopyPresetLink={handleCopyPresetLink}
           onUpdateSim={updateSim}
           onUpdateVisual={updateVisual}
           onUpdateTypography={updateTypography}

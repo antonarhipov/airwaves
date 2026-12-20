@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import {
+  Check,
   LayoutGrid,
+  Link2,
   Palette,
   Plus,
   Sigma,
@@ -31,9 +33,11 @@ interface SidebarProps {
   isOpen: boolean;
   config: SplashConfig;
   activePresetId: string | null;
+  copiedPresetId: string | null;
   showFieldNodes: boolean;
   onToggleFieldNodes: (show: boolean) => void;
   onSelectPreset: (presetId: string) => void;
+  onCopyPresetLink: (presetId: string) => void;
   onUpdateSim: (patch: Partial<SimParams>) => void;
   onUpdateVisual: (patch: Partial<VisualParams>) => void;
   onUpdateTypography: (patch: Partial<TypographyParams>) => void;
@@ -52,9 +56,11 @@ export function Sidebar({
   isOpen,
   config,
   activePresetId,
+  copiedPresetId,
   showFieldNodes,
   onToggleFieldNodes,
   onSelectPreset,
+  onCopyPresetLink,
   onUpdateSim,
   onUpdateVisual,
   onUpdateTypography,
@@ -145,23 +151,34 @@ export function Sidebar({
               <div className="preset-grid">
                 {STUDIO_PRESETS.map((preset) => {
                   const grad = `linear-gradient(90deg, ${preset.config.visual.paletteStops.join(', ')})`;
+                  const isCopied = copiedPresetId === preset.id;
                   return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={`preset-card ${activePresetId === preset.id ? 'is-active' : ''}`}
-                      onClick={() => onSelectPreset(preset.id)}
-                    >
-                      <div className="preset-meta">
-                        <span className="preset-name">{preset.name}</span>
-                        <span className="preset-desc">{preset.description}</span>
-                      </div>
-                      <span
-                        className="swatch-strip"
-                        style={{ background: grad }}
-                        aria-hidden="true"
-                      />
-                    </button>
+                    <div key={preset.id} className="preset-row">
+                      <button
+                        type="button"
+                        className={`preset-card ${activePresetId === preset.id ? 'is-active' : ''}`}
+                        onClick={() => onSelectPreset(preset.id)}
+                      >
+                        <div className="preset-meta">
+                          <span className="preset-name">{preset.name}</span>
+                          <span className="preset-desc">{preset.description}</span>
+                        </div>
+                        <span
+                          className="swatch-strip"
+                          style={{ background: grad }}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        className={`preset-copy-btn ${isCopied ? 'is-copied' : ''}`}
+                        aria-label={`Copy direct link to ${preset.name}`}
+                        title={isCopied ? 'Copied direct link!' : `Copy direct link (?preset=${preset.id})`}
+                        onClick={() => onCopyPresetLink(preset.id)}
+                      >
+                        {isCopied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                      </button>
+                    </div>
                   );
                 })}
               </div>

@@ -512,7 +512,16 @@ input[type="range"] {
   gap: 0.45rem;
 }
 
+.preset-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+
 .preset-card {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -524,6 +533,30 @@ input[type="range"] {
   color: var(--text-primary);
   text-align: start;
   cursor: pointer;
+}
+
+.preset-copy-btn {
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.preset-copy-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.preset-copy-btn.is-copied {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
 }
 
 .preset-card:hover {
